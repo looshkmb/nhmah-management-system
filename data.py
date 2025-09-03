@@ -17,7 +17,10 @@
 #-------------------------------------------------------------------------------الكود السابق
 import sqlite3
 import hashlib
-
+import arabic_reshaper
+from arabic_reshaper import reshape
+from bidi.algorithm import get_display
+from fpdf import FPDF
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -212,3 +215,116 @@ def get_trader_order_history(trader_name):
     result = cursor.fetchall()
     conn.close()
     return result
+
+def generate_trader_report(trader_name, transactions):
+    pdf = FPDF()
+    pdf.add_page()
+
+    # تحميل خط يدعم العربية
+    pdf.add_font("ArialUnicode", "", "fonts/ArialUnicode.otf", uni=True)
+    pdf.set_font("ArialUnicode", size=12)
+
+    pdf.cell(200, 10, txt=f"تقرير معاملات التاجر: {trader_name}", ln=True, align='C')
+    pdf.ln(10)
+
+    pdf.cell(30, 10, "التاريخ", border=1)
+    pdf.cell(30, 10, "المدينة", border=1)
+    pdf.cell(30, 10, "الوزن", border=1)
+    pdf.cell(40, 10, "نوع الحمولة", border=1)
+    pdf.cell(60, 10, "الوصف", border=1)
+    pdf.ln()
+
+    for entry in transactions:
+        date, city, weight, load_type, description, points = entry
+        pdf.cell(30, 10, date, border=1)
+        pdf.cell(30, 10, city, border=1)
+        pdf.cell(30, 10, str(weight), border=1)
+        pdf.cell(40, 10, load_type, border=1)
+        pdf.cell(60, 10, description[:30], border=1)
+        pdf.ln()
+
+    file_name = f"{trader_name}_report.pdf"
+    pdf.output(file_name)
+    return
+
+def get_points_by_region(trader_name):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT city, SUM(points_awarded)
+        FROM orders
+        WHERE trader_name = ?
+        GROUP BY city
+    ''', (trader_name,))
+    region_points = cursor.fetchall()
+    conn.close()
+
+    # فصل المنطقة عن المدينة
+    result = {}
+    for row in region_points:
+        full_city = row[0]  # مثال: "الحديدة - صوامع السنابل"
+        if " - " in full_city:
+            region = full_city.split(" - ")[-1].strip()
+        else:
+            region = full_city
+        result[region] = row[1]
+    return result
+
+
+
+def get_points_by_region(trader_name):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT city, SUM(points_awarded)
+        FROM orders
+        WHERE trader_name = ?
+        GROUP BY city
+    ''', (trader_name,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    result = {}
+    for city, points in rows:
+        if " - " in city:
+            region = city.split(" - ")[-1].strip()
+        else:
+            region = city
+        result[region] = result.get(region, 0) + points
+    return result
+
+def reshape_arabic(text):
+    reshaped = arabic_reshaper.reshape(text)
+    return get_display(reshaped)
+
+def reshape_arabic(text):
+    return get_display(reshape(text))
+
+def generate_region_points_report(trader_name, region_data, total_points):
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.add_font("Arabic", "", "fonts/ArialUnicode.otf", uni=True)
+    pdf.set_font("Arabic", size=14)
+
+    header = reshape_arabic(f"تقرير توزيع النقاط حسب المناطق للتاجر: {trader_name}")
+    pdf.cell(0, 10, txt=header, ln=True, align="C")
+    pdf.ln(10)
+
+    pdf.set_font("Arabic", size=12)
+    pdf.cell(70, 10, reshape_arabic("📍 المنطقة"), border=1, align="C")
+    pdf.cell(50, 10, reshape_arabic("🎯 النقاط"), border=1, align="C")
+    pdf.ln()
+
+    for region, points in region_data.items():
+        pdf.cell(70, 10, reshape_arabic(region), border=1, align="C")
+        pdf.cell(50, 10, str(points), border=1, align="C")
+        pdf.ln()
+
+    pdf.ln(5)
+    pdf.set_font("Arabic", size=13)
+    pdf.cell(0, 10, txt=reshape_arabic(f"📊 إجمالي النقاط: {total_points}"), ln=True, align="R")
+
+    file_name = f"{trader_name}_region_report.pdf"
+    pdf.output(file_name)
+    return file_name
+

@@ -4,13 +4,13 @@ from database import init_db
 
 init_db()
 #الشريط الجانبي
-with st.sidebar.expander("📂 قائمة الصفحات"):
-    st.page_link("pages/setup.py", label="🛠️ تهيئة النظام")
-    st.page_link("pages/neworder.py", label="📝 تسجيل طلب")
-    st.page_link("pages/trcksout.py", label="🚚 إخراج شاحنة")
-    st.page_link("pages/traderbalance.py", label="📊 أرصدة التجار")
-    st.page_link("pages/traderoperation.py", label="📜 سجل العمليات")
-    st.page_link("pages/usersmangment.py", label="👥 إدارة المستخدمين")
+#with st.sidebar.expander("📂 قائمة الصفحات"):
+#    st.page_link("pages/setup.py", label="🛠️ تهيئة النظام")
+#    st.page_link("pages/neworder.py", label="📝 تسجيل طلب")
+#    st.page_link("pages/trcksout.py", label="🚚 إخراج شاحنة")
+#    st.page_link("pages/traderbalance.py", label="📊 أرصدة التجار")
+#    st.page_link("pages/traderoperation.py", label="📜 سجل العمليات")
+#    st.page_link("pages/usersmangment.py", label="👥 إدارة المستخدمين")
 
 
 

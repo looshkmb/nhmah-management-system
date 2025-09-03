@@ -3,6 +3,8 @@ import pandas as pd
 from database import init_db
 from data import update_trader_points, get_all_traders
 from auth import require_role
+import shutil
+from datetime import datetime
 require_role(["مدير"])
 
 
@@ -20,6 +22,30 @@ if st.button("⚠️ حذف جميع البيانات"):
     reset_database()
     st.warning("تم حذف جميع البيانات من النظام.")
 
+# 💾 النسخ الاحتياطي واستيراد البيانات
+st.subheader("💾 النسخ الاحتياطي واستيراد البيانات")
+
+# 📤 إنشاء نسخة احتياطية
+if st.button("📤 إنشاء نسخة احتياطية"):
+    try:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        backup_filename = f"backup_{timestamp}.db"
+        shutil.copy("database.db", backup_filename)
+        st.success(f"✅ تم إنشاء نسخة احتياطية باسم {backup_filename}")
+    except Exception as e:
+        st.error(f"❌ فشل النسخ الاحتياطي: {e}")
+
+# 📥 استيراد نسخة احتياطية
+uploaded_backup = st.file_uploader("📥 اختر ملف النسخة الاحتياطية (SQLite)", type=["db"])
+if uploaded_backup:
+    st.warning("⚠️ سيتم استبدال قاعدة البيانات الحالية بهذه النسخة. تأكد من أنك تريد المتابعة.")
+    if st.button("✅ تأكيد الاستيراد"):
+        try:
+            with open("database.db", "wb") as f:
+                f.write(uploaded_backup.getbuffer())
+            st.success("✅ تم استيراد النسخة الاحتياطية بنجاح.")
+        except Exception as e:
+            st.error(f"❌ فشل الاستيراد: {e}")
 
 # إضافة تاجر يدويًا
 st.subheader("🧑‍💼 إضافة تاجر جديد")
